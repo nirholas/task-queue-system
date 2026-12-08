@@ -45,6 +45,8 @@ find prompts/ -name '*.md' ! -name 'README.md' ! -path '*/archived/*' | sort | \
 
 When adding tasks later, append rows with the next free numbers rather than renumbering, so numbers already handed to running sessions stay valid. Check that every path in the manifest exists. Commit only if the user asks.
 
+If the repo has `scripts/task-queue.sh` (from `nirholas/task-queue-system`), use it instead of the snippet: `scripts/task-queue.sh --write sync` keeps existing numbers and appends new files, and `scripts/task-queue.sh validate` checks the manifest and every prompt against the spec. Note that the `a[2]` category in the snippet above is only correct for files exactly one directory below `prompts/`.
+
 ## Handing out work
 
 Give each session a unique number, one line each, such as `@task-runner 1` through `@task-runner 50` in VS Code Copilot Chat (the repo's `.github/agents/task-runner.agent.md` resolves the number), or the plain instruction "read TASK-MANIFEST.md, run task 7" in any other agent.

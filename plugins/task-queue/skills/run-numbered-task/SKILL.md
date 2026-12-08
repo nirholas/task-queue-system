@@ -9,7 +9,7 @@ Input: a task number N, in a repo that has `TASK-MANIFEST.md` (table of number, 
 
 ## Steps
 
-1. Open `TASK-MANIFEST.md` and find the row whose `#` is N. If N is missing, stop and report the numbers that exist.
+1. Open `TASK-MANIFEST.md` and find the row whose `#` is N (or run `scripts/task-queue.sh lookup N` if the repo has it). If N is missing, stop and report the numbers that exist.
 2. Read the whole prompt file named in that row, plus `PROMPT-SPEC.md` if present for repo conventions.
 3. Read the files listed under Context and File Ownership before editing.
 4. Do every numbered item under Task, writing real implementations. Change only files in Creates and Modifies, and stay inside the scope given under Rules. Other sessions are working on other tasks at the same time.

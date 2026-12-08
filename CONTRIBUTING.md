@@ -14,7 +14,8 @@ Thanks for helping. Small, focused changes land fastest.
 ```bash
 git clone https://github.com/nirholas/task-queue-system.git
 cd task-queue-system
-# follow the setup steps in README.md
+tests/task-queue.test.sh         # builds real prompt trees in a temp dir, no setup needed
+scripts/task-queue.sh validate   # this repository's own queue
 ```
 
 ## Pull requests

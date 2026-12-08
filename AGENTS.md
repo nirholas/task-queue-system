@@ -4,24 +4,34 @@ Operating notes for AI coding agents (Claude Code, Codex, Cursor, Copilot and ot
 
 ## What this repository is
 
-See `README.md` for the project description.
+A portable system for splitting work into numbered task prompt files (`prompts/<category>/NN-slug.md`), indexed in `TASK-MANIFEST.md`, so many parallel agent chats can each run one task by number. See `README.md` for the full guide.
 
 - Source: https://github.com/nirholas/task-queue-system
 - License: Other (see the LICENSE file)
 
 ## Repository layout
 
-- `prompts/`
-- `README.md`
-- `LICENSE`
+- `.github/agents/`: `task-runner` and `prompt-writer` agent definitions
+- `PROMPT-SPEC.md`: required format of every prompt file
+- `TASK-MANIFEST.md`: numbered index that `@task-runner N` resolves against
+- `prompts/`: task files; `prompts/example/` is the smallest valid one
+- `scripts/task-queue.sh`: bash tool to generate, sync, list, look up and validate the manifest
+- `tests/task-queue.test.sh`: tests for the tool
+- `examples/`: `demo.sh` walkthrough and `todo-api/`, a model three-task queue
+- `plugins/task-queue/`: Claude Code skills for running and writing tasks
+- `README.md`, `llms.txt`, `llms-full.txt`, `LICENSE`
 
 ## Setup
 
-No package manifest is checked in. Follow the installation steps in `README.md`.
+There is no package manifest and nothing to install. The tool needs bash, `find`, `awk` and `sort`.
 
 ## Commands
 
-No build, test or lint scripts are declared in the tree. Verify changes by running the project as `README.md` describes.
+- Test: `tests/task-queue.test.sh`
+- Check this repo's queue: `scripts/task-queue.sh validate`
+- Resolve a task number: `scripts/task-queue.sh lookup N`
+- After adding or removing prompt files: `scripts/task-queue.sh --write sync` (keeps numbers already handed out). Do not use `generate` on a queue that is already in use: it renumbers every task.
+- `llms-full.txt` is the README inlined without badges and the growth footer; regenerate it when the README changes.
 
 ## Conventions
 

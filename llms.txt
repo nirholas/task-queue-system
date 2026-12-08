@@ -1,28 +1,38 @@
 # task-queue-system
 
-> Portable guide for splitting work into numbered task files and dispatching them across many parallel VS Code Copilot agent chats.
+> Portable guide and tooling for splitting work into numbered task prompt files, indexed in TASK-MANIFEST.md, so many parallel VS Code Copilot agent chats can each run one task with "@task-runner N". Includes a dependency-free bash tool to generate, sync, look up and validate the manifest.
 
-task-queue-system is an open-source repository by nirholas, part of the three.ws ecosystem.
+task-queue-system is an open-source repository by nirholas, part of the three.ws ecosystem. The tool needs only bash, find, awk and sort.
 
 ## Docs
 
 - [README](https://github.com/nirholas/task-queue-system/blob/HEAD/README.md): install, usage and reference
-- [What This System Does](https://github.com/nirholas/task-queue-system/blob/HEAD/README.md#what-this-system-does)
-- [Installation (5 Minutes)](https://github.com/nirholas/task-queue-system/blob/HEAD/README.md#installation-5-minutes)
-- [Usage in New Repo](https://github.com/nirholas/task-queue-system/blob/HEAD/README.md#usage-in-new-repo)
-- [Customizing for Your Repo](https://github.com/nirholas/task-queue-system/blob/HEAD/README.md#customizing-for-your-repo)
-- [Example: Porting to Another Repo](https://github.com/nirholas/task-queue-system/blob/HEAD/README.md#example-porting-to-another-repo)
-- [Regenerating the Manifest](https://github.com/nirholas/task-queue-system/blob/HEAD/README.md#regenerating-the-manifest)
-- [Standalone Repo (Optional)](https://github.com/nirholas/task-queue-system/blob/HEAD/README.md#standalone-repo-optional)
-- [Key Files Reference](https://github.com/nirholas/task-queue-system/blob/HEAD/README.md#key-files-reference)
+- [Try It in 60 Seconds](https://github.com/nirholas/task-queue-system/blob/HEAD/README.md#try-it-in-60-seconds): run the demo with only bash
+- [Installation](https://github.com/nirholas/task-queue-system/blob/HEAD/README.md#installation-5-minutes): copy the agents, spec and tool into your repo
+- [The Manifest Tool](https://github.com/nirholas/task-queue-system/blob/HEAD/README.md#the-manifest-tool): generate, sync, list, lookup, validate
+- [Regenerating the Manifest](https://github.com/nirholas/task-queue-system/blob/HEAD/README.md#regenerating-the-manifest): why to use sync once numbers are handed out
+- [PROMPT-SPEC.md](https://github.com/nirholas/task-queue-system/blob/HEAD/PROMPT-SPEC.md): the exact format of a task prompt file
+- [task-runner agent](https://github.com/nirholas/task-queue-system/blob/HEAD/.github/agents/task-runner.agent.md): executes a task by number
+- [prompt-writer agent](https://github.com/nirholas/task-queue-system/blob/HEAD/.github/agents/prompt-writer.agent.md): turns a large job into numbered prompts
 - [AGENTS.md](https://github.com/nirholas/task-queue-system/blob/HEAD/AGENTS.md): guidance for coding agents
 - [Full text for LLMs](https://github.com/nirholas/task-queue-system/blob/HEAD/llms-full.txt): the README inlined
 
-## Project
+## Examples
 
-- [Source](https://github.com/nirholas/task-queue-system)
+- [demo.sh](https://github.com/nirholas/task-queue-system/blob/HEAD/examples/demo.sh): validate a queue, resolve numbers, add a prompt without renumbering
+- [todo-api queue](https://github.com/nirholas/task-queue-system/tree/HEAD/examples/todo-api): three spec-conformant prompts and their manifest
+- [Sample task](https://github.com/nirholas/task-queue-system/blob/HEAD/prompts/example/01-sample-task.md): the smallest valid prompt
+
+## Tool and tests
+
+- [task-queue.sh](https://github.com/nirholas/task-queue-system/blob/HEAD/scripts/task-queue.sh): the manifest tool
+- [task-queue.test.sh](https://github.com/nirholas/task-queue-system/blob/HEAD/tests/task-queue.test.sh): tests that run the tool on real prompt trees
+
+## Optional
+
+- [Claude Code skill: run-numbered-task](https://github.com/nirholas/task-queue-system/blob/HEAD/plugins/task-queue/skills/run-numbered-task/SKILL.md)
+- [Claude Code skill: write-task-prompts](https://github.com/nirholas/task-queue-system/blob/HEAD/plugins/task-queue/skills/write-task-prompts/SKILL.md)
 - [Issues](https://github.com/nirholas/task-queue-system/issues)
 - [Discussions](https://github.com/nirholas/task-queue-system/discussions)
 - [Homepage](https://three.ws)
-- [three.ws](https://three.ws): the platform this is part of
 - [All repositories by nirholas](https://github.com/nirholas/nirholas#readme)

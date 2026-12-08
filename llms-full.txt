@@ -2,7 +2,7 @@
 
 > Portable guide for splitting work into numbered task files and dispatching them across many parallel VS Code Copilot agent chats.
 
-# Task Queue System: Portable Installation Guide 
+# Task Queue System - Portable Installation Guide 
 
 > **Copy this system to any Git repo to enable numbered task dispatch across 50+ parallel agent chats.**
 
@@ -19,29 +19,41 @@ Enables you to:
 
 **Zero manual copy-paste. Zero coordination. Fully parallelized execution.**
 
+This repository contains the two agent definitions (`task-runner`, `prompt-writer`), the prompt format spec, and `scripts/task-queue.sh`, a dependency-free bash tool that builds, queries and validates the numbered manifest.
+
+---
+
+## Try It in 60 Seconds
+
+No VS Code or Copilot needed. You only need bash:
+
+```bash
+git clone https://github.com/nirholas/task-queue-system.git
+cd task-queue-system
+
+./examples/demo.sh                    # validate a queue, resolve numbers, add a prompt without renumbering
+scripts/task-queue.sh validate        # check this repo's manifest and prompts against PROMPT-SPEC.md
+scripts/task-queue.sh lookup 1        # prints prompts/example/01-sample-task.md, what @task-runner 1 reads
+```
+
+`examples/todo-api/` is a complete three-task queue (two backend prompts, one frontend) you can read as a model for your own prompts.
+
 ---
 
 ## Installation (5 Minutes)
 
 ### 1. Copy Core Files
 
-From the `swarms` repo (or wherever you have this system):
-
 ```bash
+git clone https://github.com/nirholas/task-queue-system.git /tmp/task-queue-system
+
 # In your target repo
-mkdir -p .github/agents
-
-# Copy the 4 core files
-cp /path/to/swarms/.github/agents/task-runner.agent.md .github/agents/
-cp /path/to/swarms/.github/agents/prompt-writer.agent.md .github/agents/
-cp /path/to/swarms/PROMPT-SPEC.md .
-cp /path/to/swarms/TASK-QUEUE-SYSTEM.md .  # Optional: documentation
+mkdir -p .github/agents scripts
+cp /tmp/task-queue-system/.github/agents/task-runner.agent.md .github/agents/
+cp /tmp/task-queue-system/.github/agents/prompt-writer.agent.md .github/agents/
+cp /tmp/task-queue-system/PROMPT-SPEC.md .
+cp /tmp/task-queue-system/scripts/task-queue.sh scripts/    # manifest tool (recommended)
 ```
-
-> **Note:** In this standalone repo the documentation file is `README.md`: it is
-> the same content that lives in `swarms` as `TASK-QUEUE-SYSTEM.md`. If you are
-> copying from a clone of this repo rather than from `swarms`, substitute
-> `README.md` wherever the instructions below say `TASK-QUEUE-SYSTEM.md`.
 
 ### 2. Create Your Prompts Directory
 
@@ -49,7 +61,7 @@ cp /path/to/swarms/TASK-QUEUE-SYSTEM.md .  # Optional: documentation
 mkdir -p prompts
 ```
 
-Create task files in `prompts/<category>/NN-<slug>.md` following the format in `PROMPT-SPEC.md`.
+Create task files in `prompts/<category>/NN-<slug>.md` following the format in `PROMPT-SPEC.md`. Start from `examples/todo-api/prompts/` if you want a model.
 
 **Example structure**:
 ```
@@ -69,44 +81,26 @@ prompts/
 
 ### 3. Generate TASK-MANIFEST.md
 
-Run this command in your repo root:
+Run this in your repo root:
 
 ```bash
-echo '# Task Manifest
-
-> Open a chat, type `@task-runner 42` (any number below). Agent reads the file and executes it.
-
-| # | Category | File |
-|---|----------|------|' > TASK-MANIFEST.md
-
-find prompts/ -name '*.md' ! -name 'README.md' ! -path '*/archived/*' 2>/dev/null | \
-  sort | \
-  awk 'BEGIN{n=1} {
-    split($0, a, "/");
-    cat=a[2];
-    print "|", n++, "|", cat, "|", $0, "|"
-  }' >> TASK-MANIFEST.md
+scripts/task-queue.sh --write generate
 ```
 
-This scans your `prompts/` directory and creates a numbered index.
+This scans `prompts/`, skips `README.md` files and `archived/` directories, and writes a numbered index. Each row is `| number | category | file |`, where the category is the first directory under `prompts/`. Prompts that live elsewhere: add `--dir`, once per directory (for example `--dir docs/tasks --dir missions`).
 
 ### 4. Verify
 
 ```bash
-# Should show 2 agent files
-ls -la .github/agents/
-
-# Should show all 4 core files
-ls -la PROMPT-SPEC.md TASK-MANIFEST.md TASK-QUEUE-SYSTEM.md
-
-# Should show your prompts
-find prompts/ -name '*.md' | head -10
+scripts/task-queue.sh validate
 ```
+
+`validate` checks that numbers are unique, every listed file exists, every prompt file is listed, and every prompt has the sections `PROMPT-SPEC.md` requires, in order (`# Prompt NN: Title`, Context, Rules, File Ownership, Task, Verification, Success Criteria). It prints one line per problem and exits 1 if there is any.
 
 ### 5. Commit
 
 ```bash
-git add .github/ prompts/ PROMPT-SPEC.md TASK-MANIFEST.md TASK-QUEUE-SYSTEM.md
+git add .github/ prompts/ scripts/ PROMPT-SPEC.md TASK-MANIFEST.md
 git commit -m "feat: add task queue system for parallel agent dispatch"
 git push
 ```
@@ -159,7 +153,7 @@ Expected behavior per chat:
 @prompt-writer Build a complete authentication system with OAuth, JWT, and MFA
 ```
 
-The agent creates individual `.md` files, appends to `TASK-MANIFEST.md`, commits.
+The agent creates individual `.md` files, appends to `TASK-MANIFEST.md`, commits. Run `scripts/task-queue.sh validate` afterwards to confirm the manifest and prompts line up.
 
 ---
 
@@ -211,145 +205,59 @@ The `@prompt-writer` agent reads this file before creating new prompts, so it wi
 
 ---
 
-## Example: Porting to Another Repo
+## The Manifest Tool
 
-```bash
-cd /workspaces/target-repo
+`scripts/task-queue.sh` is a single bash file (bash 4+, `find`, `awk`, `sort`; no install step).
 
-# Copy core files
-mkdir -p .github/agents
-cp /workspaces/swarms/.github/agents/*.md .github/agents/
-cp /workspaces/swarms/PROMPT-SPEC.md .
-cp /workspaces/swarms/TASK-QUEUE-SYSTEM.md .
+| Command | What it does |
+|---------|--------------|
+| `generate` | Prints a fresh manifest, files sorted by path and numbered from 1. Renumbers everything. |
+| `sync` | Prints the manifest with existing numbers kept, deleted files dropped and new files appended with the next free numbers. |
+| `list` | Prints each row as number, category, file (tab separated). |
+| `lookup N` | Prints the prompt path for task N. Fails with a clear message if N is missing, duplicated, or its file is gone. |
+| `validate` | Checks the manifest and every prompt against the spec. |
 
-# You might already have prompts in this repo - generate manifest
-echo '# Task Manifest
-
-> Open a chat, type `@task-runner 42` (any number below). Agent reads the file and executes it.
-
-| # | Category | File |
-|---|----------|------|' > TASK-MANIFEST.md
-
-find docs/tasks missions .agents/tasks -name '*.md' ! -name 'README.md' 2>/dev/null | \
-  sort | \
-  awk 'BEGIN{n=1} {
-    split($0, a, "/");
-    cat=a[2];
-    print "|", n++, "|", cat, "|", $0, "|"
-  }' >> TASK-MANIFEST.md
-
-# Commit
-git add .github/ PROMPT-SPEC.md TASK-MANIFEST.md TASK-QUEUE-SYSTEM.md
-git commit -m "feat: add task queue system"
-git push
-
-# Usage
-# @task-runner 1
-```
+Options: `-C DIR` (repo root), `--dir DIR` (prompt directory, repeatable, default `prompts`), `--manifest FILE` (default `TASK-MANIFEST.md`), `--write` (write the file instead of printing, for `generate` and `sync`).
 
 ---
 
 ## Regenerating the Manifest
 
-If you add/remove prompt files manually, regenerate `TASK-MANIFEST.md`:
+Once you have handed task numbers to running chats, **use `sync`, not `generate`**. Adding a prompt that sorts earlier would make `generate` shift every later number, so `@task-runner 12` in an open chat would silently run a different task. `sync` keeps every number that is still in use:
 
 ```bash
-echo '# Task Manifest
-
-> Open a chat, type `@task-runner 42` (any number below). Agent reads the file and executes it.
-
-| # | Category | File |
-|---|----------|------|' > TASK-MANIFEST.md
-
-# Adjust this glob to match YOUR prompt directories
-find prompts/ docs/tasks missions -name '*.md' ! -name 'README.md' ! -path '*/archived/*' 2>/dev/null | \
-  sort | \
-  awk 'BEGIN{n=1} {
-    split($0, a, "/");
-    cat=a[2];
-    print "|", n++, "|", cat, "|", $0, "|"
-  }' >> TASK-MANIFEST.md
-
+scripts/task-queue.sh --write sync
 git add TASK-MANIFEST.md
-git commit -m "chore: regenerate task manifest"
-git push
+git commit -m "chore: add new prompts to the task manifest"
 ```
+
+`sync` reports each dropped and added task on stderr. Numbers are never reused while a higher number exists, but if the highest-numbered task is deleted its number can be handed out again by a later `sync`.
+
+`examples/demo.sh` shows the difference with real output.
 
 ---
 
-## Standalone Repo (Optional)
+## Example: Porting to Another Repo
 
-To distribute this as a portable template repo:
-
-```bash
-mkdir task-queue-system
-cd task-queue-system
-
-# Initialize
-git init
-git branch -M main
-
-# Copy all files
-cp -r /workspaces/swarms/.github .
-cp /workspaces/swarms/PROMPT-SPEC.md .
-cp /workspaces/swarms/TASK-QUEUE-SYSTEM.md .
-mv TASK-QUEUE-SYSTEM.md README.md  # Make it the main docs
-
-# Create a sample prompts dir
-mkdir -p prompts/example
-cat > prompts/example/01-sample-task.md << 'EOF'
-# Prompt 01: Sample Task
-
-## Context
-This is a sample task to demonstrate the format.
-
-## Rules
-- Work ONLY in the current directory
-- Stay on branch main
-- ALWAYS use isBackground: true for terminals, always kill_terminal after
-- Commit as nirholas
-
-## File Ownership
-- **Creates**: `example.txt`
-
-## Task
-1. Create `example.txt` with content "Hello from the task queue system!"
-
-## Verification
-```bash
-cat example.txt
-# Should output: Hello from the task queue system!
-```
-
-## Success Criteria
-- File `example.txt` exists
-- Contains the expected text
-EOF
-
-# Generate manifest
-echo '# Task Manifest
-
-| # | Category | File |
-|---|----------|------|
-| 1 | example | prompts/example/01-sample-task.md |' > TASK-MANIFEST.md
-
-# Commit
-git add .
-git commit -m "feat: initial task queue system template"
-
-# Push to GitHub
-gh repo create nirholas/task-queue-system --public --source=. --remote=origin
-git push -u origin main
-```
-
-Then anyone can:
+Your repo already keeps task files in `docs/tasks/` and `missions/`:
 
 ```bash
-git clone https://github.com/nirholas/task-queue-system
-cd task-queue-system
-# Test: @task-runner 1
-# Then replace prompts/example/ with their own tasks
+cd /path/to/target-repo
+
+# Copy core files
+mkdir -p .github/agents scripts
+cp /tmp/task-queue-system/.github/agents/*.md .github/agents/
+cp /tmp/task-queue-system/PROMPT-SPEC.md .
+cp /tmp/task-queue-system/scripts/task-queue.sh scripts/
+
+# Index the existing task files
+scripts/task-queue.sh --dir docs/tasks --dir missions --write generate
+
+# Check the result
+scripts/task-queue.sh --dir docs/tasks --dir missions validate
 ```
+
+Files directly inside a scanned directory get that directory's name as category (`tasks`, `missions`); files in a subdirectory get the subdirectory's name. Existing task files that do not follow `PROMPT-SPEC.md` will be reported by `validate`; the manifest and `@task-runner` still work with them.
 
 ---
 
@@ -357,12 +265,15 @@ cd task-queue-system
 
 | File | Role | Required? |
 |------|------|-----------|
-| `.github/agents/task-runner.agent.md` | Executes tasks by number | ✅ Yes |
-| `.github/agents/prompt-writer.agent.md` | Creates new tasks | ✅ Yes |
-| `PROMPT-SPEC.md` | Format spec for prompts | ✅ Yes |
-| `TASK-MANIFEST.md` | Numbered index | ✅ Yes |
-| `TASK-QUEUE-SYSTEM.md` | Documentation | ⚪ Optional |
-| `prompts/` | Your task files | ✅ Yes (or any dir) |
+| `.github/agents/task-runner.agent.md` | Executes tasks by number | Yes |
+| `.github/agents/prompt-writer.agent.md` | Creates new tasks | Yes |
+| `PROMPT-SPEC.md` | Format spec for prompts | Yes |
+| `TASK-MANIFEST.md` | Numbered index | Yes |
+| `scripts/task-queue.sh` | Builds, queries and validates the manifest | Recommended |
+| `prompts/` | Your task files | Yes (or any dir) |
+| `examples/todo-api/` | Model queue: 3 prompts and their manifest | Reference only |
+| `examples/demo.sh` | Runnable walkthrough of the manifest tool | Reference only |
+| `tests/task-queue.test.sh` | Tests for the manifest tool | Reference only |
 
 ---
 
@@ -370,31 +281,35 @@ cd task-queue-system
 
 ### Agent doesn't recognize @task-runner
 
-Reload VS Code: `Cmd+Shift+P` → "Reload Window"
+Reload VS Code: `Cmd+Shift+P` then "Reload Window"
 
 VS Code Copilot scans `.github/agents/*.agent.md` on startup.
 
 ### Task manifest lookup fails
 
-Verify the file path in `TASK-MANIFEST.md` matches the actual file:
-
 ```bash
-# Extract task 42's file path
-awk -F'|' '/^\| 42 /{gsub(/^ +| +$/,"",$4); print $4}' TASK-MANIFEST.md
-
-# Check if it exists
-ls -la "$(awk -F'|' '/^\| 42 /{gsub(/^ +| +$/,"",$4); print $4}' TASK-MANIFEST.md)"
+scripts/task-queue.sh lookup 42
 ```
+
+It prints the file path for task 42, or says exactly what is wrong: the number is not in the manifest (and which numbers are), it is listed twice, or its file does not exist. `scripts/task-queue.sh validate` reports every such problem at once.
 
 ### Agent creates prompts with wrong format
 
-`@prompt-writer` reads `PROMPT-SPEC.md` before writing. If the spec is wrong, update it and re-run.
+`@prompt-writer` reads `PROMPT-SPEC.md` before writing. If the spec is wrong, update it and re-run. Run `scripts/task-queue.sh validate` after it finishes to catch missing sections or a title number that does not match the file name.
+
+---
+
+## Development
+
+```bash
+tests/task-queue.test.sh     # builds real prompt trees in a temp dir and runs the tool against them
+```
 
 ---
 
 ## Support & Contributing
 
-This system was built in the `nirholas/swarms` repo. File issues or contribute improvements there.
+Issues and pull requests are welcome on [nirholas/task-queue-system](https://github.com/nirholas/task-queue-system/issues).
 
 **License**: See [LICENSE](LICENSE): Copyright 2026 nirholas, all rights reserved.
 

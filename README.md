@@ -1,26 +1,16 @@
-# Task Queue System - Portable Installation Guide 
+# Task Queue System
 
-<!-- three.ws:badges -->
-[![GitHub stars](https://img.shields.io/github/stars/nirholas/task-queue-system?style=flat&logo=github)](https://github.com/nirholas/task-queue-system/stargazers) [![Last commit](https://img.shields.io/github/last-commit/nirholas/task-queue-system?style=flat)](https://github.com/nirholas/task-queue-system/commits) [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat)](https://github.com/nirholas/task-queue-system/pulls) [![AI agent friendly](https://img.shields.io/badge/AI%20agents-AGENTS.md%20%2B%20llms.txt-6d5dfc?style=flat)](https://github.com/nirholas/task-queue-system/blob/HEAD/AGENTS.md)
-<!-- /three.ws:badges -->
+Task Queue System is a set of two VS Code Copilot custom agents (`task-runner` and `prompt-writer`), a prompt format spec and a dependency-free bash tool that split large work into numbered task files, so many parallel agent chats can each run one task by typing `@task-runner <number>`. Copy it into any Git repo.
 
+How it works:
 
-> **Copy this system to any Git repo to enable numbered task dispatch across 50+ parallel agent chats.**
+1. Break large work into individual task `.md` files under `prompts/`.
+2. Number them in `TASK-MANIFEST.md` (the bash tool builds it).
+3. Open as many Copilot chats as you like (50 or 100 is fine).
+4. Type `@task-runner 1`, `@task-runner 2` and so on, one number per chat.
+5. Each agent looks its number up in the manifest, reads that task file and executes it completely.
 
----
-
-## What This System Does
-
-Enables you to:
-1. Break large work into individual task `.md` files
-2. Number them in a manifest
-3. Open 50 VS Code Copilot chats
-4. Type `@task-runner 1` through `@task-runner 50`
-5. Each agent reads its task file and executes it completely
-
-**Zero manual copy-paste. Zero coordination. Fully parallelized execution.**
-
-This repository contains the two agent definitions (`task-runner`, `prompt-writer`), the prompt format spec, and `scripts/task-queue.sh`, a dependency-free bash tool that builds, queries and validates the numbered manifest.
+No copy-pasting prompts and no coordination between chats. This repository contains the two agent definitions, the prompt format spec (`PROMPT-SPEC.md`) and `scripts/task-queue.sh`, which builds, queries and validates the numbered manifest. It also ships a Claude Code plugin with `run-numbered-task` and `write-task-prompts` skills.
 
 ---
 
@@ -303,10 +293,44 @@ It prints the file path for task 42, or says exactly what is wrong: the number i
 ## Development
 
 ```bash
-tests/task-queue.test.sh     # builds real prompt trees in a temp dir and runs the tool against them
+bash tests/task-queue.test.sh     # builds real prompt trees in a temp dir and runs the tool against them
 ```
 
 ---
+
+## FAQ
+
+### What is a task queue for AI coding agents?
+
+A folder of self-contained prompt files, each with a number in `TASK-MANIFEST.md`. Instead of pasting a long prompt into every chat, you type `@task-runner 12` and the agent resolves 12 to a file path, reads it and does that task.
+
+### How do I run many Copilot agents in parallel on one repo?
+
+Install the files from [Installation](#installation-5-minutes), put one task per file under `prompts/<category>/`, build the manifest with `scripts/task-queue.sh --write generate`, then open one chat per task and send `@task-runner <number>` with a unique number in each.
+
+### Do I need VS Code or Copilot to try it?
+
+No. `./examples/demo.sh` and `scripts/task-queue.sh validate` need only bash, `find`, `awk` and `sort`. VS Code Copilot is needed only to run `@task-runner` and `@prompt-writer`, because Copilot reads `.github/agents/*.agent.md`.
+
+### Can I use it with Claude Code instead of Copilot?
+
+The repo ships a Claude Code plugin (`plugins/task-queue/`) with a `run-numbered-task` skill, which does what `@task-runner` does, and a `write-task-prompts` skill, which does what `@prompt-writer` does. Both work from the same `TASK-MANIFEST.md` and prompt files.
+
+### Why does `sync` exist? Why not regenerate the manifest?
+
+`generate` renumbers everything by path. If a new prompt sorts earlier, every later number shifts, and `@task-runner 12` in an already-open chat silently runs a different task. `sync` keeps every number in use, drops deleted files and appends new files with the next free numbers.
+
+### What must a task prompt contain?
+
+`PROMPT-SPEC.md` requires, in order: `# Prompt NN: Title`, Context, Rules, File Ownership, Task, Verification and Success Criteria. `scripts/task-queue.sh validate` checks this, checks that numbers are unique, and that every listed file exists and every prompt file is listed.
+
+### How do I stop two agents editing the same files?
+
+Each prompt has a File Ownership section listing the exact files the task creates and modifies. Give every chat a unique number and keep ownership sections disjoint. The tool checks the sections exist, not that they do not overlap.
+
+### What does the manifest tool need?
+
+A single bash file, `scripts/task-queue.sh`, plus `find`, `awk` and `sort`. There is no install step. Its tests run with `bash tests/task-queue.test.sh`.
 
 ## Support & Contributing
 
